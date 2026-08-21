@@ -1,0 +1,31 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "commonjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TipoTransaccion {
+  INGRESO
+  GASTO
+}
+
+model Categoria {
+  id            Int            @id @default(autoincrement())
+  nombre        String         @unique
+  transacciones Transaccion[]
+}
+
+model Transaccion {
+  id          Int            @id @default(autoincrement())
+  descripcion String
+  monto       Decimal
+  tipo        TipoTransaccion
+  fecha       DateTime       @default(now())
+
+  categoriaId Int
+  categoria   Categoria      @relation(fields: [categoriaId], references: [id])
+}
