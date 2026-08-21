@@ -1,7 +1,7 @@
 generator client {
   provider     = "prisma-client"
   output       = "../src/generated/prisma"
-  moduleFormat = "commonjs"
+  moduleFormat = "cjs"
 }
 
 datasource db {
@@ -13,19 +13,38 @@ enum TipoTransaccion {
   GASTO
 }
 
-model Categoria {
-  id            Int            @id @default(autoincrement())
-  nombre        String         @unique
+model Usuario {
+  id            Int           @id @default(autoincrement())
+  nombre        String
+  email         String        @unique
+  password      String
+  creadoEn      DateTime      @default(now())
   transacciones Transaccion[]
+
+  @@map("usuarios")
+}
+
+model Categoria {
+  id            Int           @id @default(autoincrement())
+  nombre        String        @unique
+  creadoEn      DateTime      @default(now())
+  transacciones Transaccion[]
+
+  @@map("categorias")
 }
 
 model Transaccion {
-  id          Int            @id @default(autoincrement())
+  id          Int             @id @default(autoincrement())
   descripcion String
-  monto       Decimal
+  monto       Decimal         @db.Decimal(12, 2)
   tipo        TipoTransaccion
-  fecha       DateTime       @default(now())
-
+  fecha       DateTime        @default(now())
   categoriaId Int
-  categoria   Categoria      @relation(fields: [categoriaId], references: [id])
+  usuarioId   Int
+  categoria   Categoria       @relation(fields: [categoriaId], references: [id])
+  usuario     Usuario         @relation(fields: [usuarioId], references: [id])
+
+  @@index([categoriaId])
+  @@index([usuarioId])
+  @@map("transacciones")
 }

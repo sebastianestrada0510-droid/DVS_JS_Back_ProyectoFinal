@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTransaccionDto } from './dto/create-transaccione.dto';
 import { UpdateTransaccionDto } from './dto/update-transaccione.dto';
@@ -7,32 +11,55 @@ import { UpdateTransaccionDto } from './dto/update-transaccione.dto';
 export class TransaccionesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(dto: CreateTransaccionDto) {
-    return this.prisma.transaccion.create({ data: dto });
+  crear(dto: CreateTransaccionDto, usuarioId: number) {
+    return this.prisma.transaccion.create({
+      data: {
+        descripcion: dto.descripcion,
+        monto: dto.monto,
+        tipo: dto.tipo,
+        categoriaId: dto.categoriaId,
+        usuarioId,
+      },
+      include: { categoria: true },
+    });
   }
 
-  findAll() {
-    return this.prisma.transaccion.findMany({ include: { categoria: true } });
+  obtenerMias(usuarioId: number) {
+    return this.prisma.transaccion.findMany({
+      where: { usuarioId },
+      include: { categoria: true },
+      orderBy: { id: 'asc' },
+    });
   }
 
-  async findOne(id: number) {
-    const item = await this.prisma.transaccion.findUnique({
+  async obtenerUna(id: number, usuarioId: number) {
+    const transaccion = await this.prisma.transaccion.findUnique({
       where: { id },
       include: { categoria: true },
     });
 
-    if (!item) {
-      throw new NotFoundException(`La transacción ${id} no existe`);
+    if (!transaccion) {
+      throw new NotFoundException('La transacción no existe');
     }
 
-    return item;
+    if (transaccion.usuarioId !== usuarioId) {
+      throw new ForbiddenException('Esta transacción no es tuya');
+    }
+
+    return transaccion;
   }
 
-  update(id: number, dto: UpdateTransaccionDto) {
-    return this.prisma.transaccion.update({ where: { id }, data: dto });
+  async actualizar(id: number, dto: UpdateTransaccionDto, usuarioId: number) {
+    await this.obtenerUna(id, usuarioId);
+    return this.prisma.transaccion.update({
+      where: { id },
+      data: dto,
+      include: { categoria: true },
+    });
   }
 
-  remove(id: number) {
+  async eliminar(id: number, usuarioId: number) {
+    await this.obtenerUna(id, usuarioId);
     return this.prisma.transaccion.delete({ where: { id } });
   }
 }

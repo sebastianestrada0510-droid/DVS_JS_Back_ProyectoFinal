@@ -1,34 +1,63 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { UsuarioActual } from '../auth/usuario-actual.decorator';
 import { TransaccionesService } from './transacciones.service';
 import { CreateTransaccionDto } from './dto/create-transaccione.dto';
 import { UpdateTransaccionDto } from './dto/update-transaccione.dto';
 
+@ApiTags('transacciones')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard)
 @Controller('transacciones')
 export class TransaccionesController {
   constructor(private readonly transaccionesService: TransaccionesService) {}
 
   @Post()
-  create(@Body() createTransaccionDto: CreateTransaccionDto) {
-    return this.transaccionesService.create(createTransaccionDto);
+  crear(
+    @Body() dto: CreateTransaccionDto,
+    @UsuarioActual() usuario: { id: number },
+  ) {
+    return this.transaccionesService.crear(dto, usuario.id);
   }
 
   @Get()
-  findAll() {
-    return this.transaccionesService.findAll();
+  obtenerMias(@UsuarioActual() usuario: { id: number }) {
+    return this.transaccionesService.obtenerMias(usuario.id);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.transaccionesService.findOne(+id);
+  obtenerUna(
+    @Param('id', ParseIntPipe) id: number,
+    @UsuarioActual() usuario: { id: number },
+  ) {
+    return this.transaccionesService.obtenerUna(id, usuario.id);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateTransaccionDto: UpdateTransaccionDto) {
-    return this.transaccionesService.update(+id, updateTransaccionDto);
+  actualizar(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateTransaccionDto,
+    @UsuarioActual() usuario: { id: number },
+  ) {
+    return this.transaccionesService.actualizar(id, dto, usuario.id);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.transaccionesService.remove(+id);
+  eliminar(
+    @Param('id', ParseIntPipe) id: number,
+    @UsuarioActual() usuario: { id: number },
+  ) {
+    return this.transaccionesService.eliminar(id, usuario.id);
   }
 }
