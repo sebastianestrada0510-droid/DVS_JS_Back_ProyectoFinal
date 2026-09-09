@@ -46,7 +46,11 @@ export class AuthService {
       throw new UnauthorizedException('Credenciales inválidas');
     }
 
-    const payload = { sub: usuario.id, email: usuario.email };
+    const payload = {
+      sub: usuario.id,
+      email: usuario.email,
+      rol: usuario.rol,
+    };
     const access_token = await this.jwtService.signAsync(payload);
 
     return { access_token };

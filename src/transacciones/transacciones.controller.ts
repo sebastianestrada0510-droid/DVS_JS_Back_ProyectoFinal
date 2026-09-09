@@ -11,6 +11,9 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
+import { Rol } from '../generated/prisma/client';
 import { UsuarioActual } from '../auth/usuario-actual.decorator';
 import { TransaccionesService } from './transacciones.service';
 import { CreateTransaccionDto } from './dto/create-transaccione.dto';
@@ -34,6 +37,13 @@ export class TransaccionesController {
   @Get()
   obtenerMias(@UsuarioActual() usuario: { id: number }) {
     return this.transaccionesService.obtenerMias(usuario.id);
+  }
+
+  @Get('admin/todas')
+  @UseGuards(RolesGuard)
+  @Roles([Rol.ADMIN])
+  obtenerTodasAdmin() {
+    return this.transaccionesService.obtenerTodasAdmin();
   }
 
   @Get(':id')

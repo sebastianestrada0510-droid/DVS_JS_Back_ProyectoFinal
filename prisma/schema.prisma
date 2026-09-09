@@ -13,11 +13,17 @@ enum TipoTransaccion {
   GASTO
 }
 
+enum Rol {
+  USUARIO
+  ADMIN
+}
+
 model Usuario {
   id            Int           @id @default(autoincrement())
   nombre        String
   email         String        @unique
   password      String
+  rol           Rol           @default(USUARIO)
   creadoEn      DateTime      @default(now())
   transacciones Transaccion[]
 

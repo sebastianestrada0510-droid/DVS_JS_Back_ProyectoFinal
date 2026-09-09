@@ -32,6 +32,16 @@ export class TransaccionesService {
     });
   }
 
+  obtenerTodasAdmin() {
+    return this.prisma.transaccion.findMany({
+      include: {
+        categoria: true,
+        usuario: { select: { id: true, nombre: true, email: true } },
+      },
+      orderBy: { id: 'asc' },
+    });
+  }
+
   async obtenerUna(id: number, usuarioId: number) {
     const transaccion = await this.prisma.transaccion.findUnique({
       where: { id },
@@ -49,7 +59,11 @@ export class TransaccionesService {
     return transaccion;
   }
 
-  async actualizar(id: number, dto: UpdateTransaccionDto, usuarioId: number) {
+  async actualizar(
+    id: number,
+    dto: UpdateTransaccionDto,
+    usuarioId: number,
+  ) {
     await this.obtenerUna(id, usuarioId);
     return this.prisma.transaccion.update({
       where: { id },
