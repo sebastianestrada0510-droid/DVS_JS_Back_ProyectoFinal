@@ -3,9 +3,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTransaccionDto } from './dto/create-transaccione.dto';
 import { UpdateTransaccionDto } from './dto/update-transaccione.dto';
+import { FiltrarTransaccionesDto } from './dto/filtrar-transacciones.dto';
 
 @Injectable()
 export class TransaccionesService {
@@ -24,22 +26,61 @@ export class TransaccionesService {
     });
   }
 
-  obtenerMias(usuarioId: number) {
-    return this.prisma.transaccion.findMany({
-      where: { usuarioId },
-      include: { categoria: true },
-      orderBy: { id: 'asc' },
+  async obtenerMias(usuarioId: number, filtros: FiltrarTransaccionesDto) {
+    return this.listarConFiltros(filtros, { usuarioId }, { categoria: true });
+  }
+
+  async obtenerTodasAdminConFiltros(filtros: FiltrarTransaccionesDto) {
+    return this.listarConFiltros(filtros, {}, {
+      categoria: true,
+      usuario: { select: { id: true, nombre: true, email: true } },
     });
   }
 
-  obtenerTodasAdmin() {
-    return this.prisma.transaccion.findMany({
-      include: {
-        categoria: true,
-        usuario: { select: { id: true, nombre: true, email: true } },
-      },
-      orderBy: { id: 'asc' },
-    });
+  private async listarConFiltros(
+    filtros: FiltrarTransaccionesDto,
+    whereBase: Prisma.TransaccionWhereInput,
+    include: Prisma.TransaccionInclude,
+  ) {
+    const { pagina = 1, limite = 10 } = filtros;
+    const where: Prisma.TransaccionWhereInput = {
+      ...whereBase,
+      ...this.construirFiltros(filtros),
+    };
+
+    const [datos, total] = await Promise.all([
+      this.prisma.transaccion.findMany({
+        where,
+        include,
+        orderBy: { fecha: 'desc' },
+        skip: (pagina - 1) * limite,
+        take: limite,
+      }),
+      this.prisma.transaccion.count({ where }),
+    ]);
+
+    return {
+      datos,
+      meta: { pagina, limite, total, totalPaginas: Math.ceil(total / limite) },
+    };
+  }
+
+  private construirFiltros(
+    filtros: FiltrarTransaccionesDto,
+  ): Prisma.TransaccionWhereInput {
+    const { tipo, desde, hasta } = filtros;
+
+    return {
+      ...(tipo && { tipo }),
+      ...(desde || hasta
+        ? {
+            fecha: {
+              ...(desde && { gte: new Date(`${desde}T00:00:00.000Z`) }),
+              ...(hasta && { lte: new Date(`${hasta}T23:59:59.999Z`) }),
+            },
+          }
+        : {}),
+    };
   }
 
   async obtenerUna(id: number, usuarioId: number) {
